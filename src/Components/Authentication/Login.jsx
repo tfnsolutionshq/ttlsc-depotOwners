@@ -10,7 +10,6 @@ function Login() {
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState('')
   const navigate = useNavigate()
-
   const handleSubmit = async (e) => {
     e.preventDefault()
     setError('')
@@ -36,9 +35,10 @@ function Login() {
       }
 
       const data = await res.json()
-      // Persist token and role
+      // Persist token, role, and email
       localStorage.setItem('auth_token', data?.token || '')
       localStorage.setItem('user_role', data?.user?.role || '')
+      localStorage.setItem('user_email', data?.user?.email || '')
 
       // Redirect to 2FA
       navigate('/2fa')
@@ -141,7 +141,10 @@ function Login() {
         </form>
 
         {/* Footer */}
-        <div className="text-center mt-5">
+        <div className="text-center mt-5 space-y-1">
+          <button type="button" onClick={() => navigate('/')} className="text-xs text-amber-600 hover:text-amber-700 font-medium">
+            ← Back to depot directory
+          </button>
           <p className="text-xs text-gray-500">TurboFlux Network Solutions Ltd © 2025</p>
         </div>
       </div>

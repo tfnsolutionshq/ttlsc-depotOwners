@@ -22,59 +22,29 @@ function DashboardLayout({ children, activeMenuItem = 'dashboard' }) {
 
   const handleMenuItemClick = (menuId) => {
     setCurrentActiveMenuItem(menuId)
-    
-    // Close sidebar on mobile after menu item click
+
     if (isMobile) {
       setIsSidebarOpen(false)
     }
-    
-    // Navigate to the appropriate route based on menu item
+
     switch (menuId) {
       case 'dashboard':
         navigate('/dashboard')
         break
-      case 'device-manager':
-        navigate('/tanker-fleet')
+      case 'depot-owners':
+        navigate('/depot-owners')
         break
-      case 'device-management':
-        navigate('/device-management')
+      case 'depots':
+        navigate('/depots')
         break
       case 'loading-control':
         navigate('/loading-control')
         break
-      case 'unlock-requests':
-        navigate('/unlock-code-request')
-        break
-      case 'live-tracking':
-        navigate('/live-tracking')
-        break
-      case 'national-waybill':
-        navigate('/national-waybill')
-        break
-      case 'quality-assurance':
-        navigate('/quality-assurance')
-        break
-      case 'alert-center':
-        navigate('/alerts')
-        break
-      case 'user-management':
-        navigate('/user-management')
-        break
-      case 'depot-management':
-        navigate('/depot-management')
-        break
-      case 'station-management':
-        navigate('/station-management')
-        break
-      case 'events-and-audit-logs':
-        navigate('/events-and-audit-logs')
-        break
-      case 'reports':
-        // Add route when implemented
-        console.log('Reports - Route not implemented yet')
+      case 'waybills':
+        navigate('/waybills')
         break
       default:
-        console.log('Unknown menu item:', menuId)
+        break
     }
   }
 

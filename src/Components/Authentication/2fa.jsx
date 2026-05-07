@@ -30,7 +30,6 @@ function TwoFactor() {
 
   const handleSubmit = (e) => {
     e.preventDefault()
-    // Accept any 6-digit code and redirect to dashboard
     const fullCode = code.join('')
     if (fullCode.length === 6) {
       navigate('/dashboard')
@@ -38,7 +37,7 @@ function TwoFactor() {
   }
 
   const handleBackToLogin = () => {
-    navigate('/')
+    navigate('/login')
   }
 
   return (
@@ -52,7 +51,7 @@ function TwoFactor() {
       <div className="absolute inset-0 bg-black bg-opacity-50"></div>
       <div className="relative z-10 bg-white rounded-2xl shadow-2xl p-6 w-full max-w-sm">
         {/* Close Button */}
-        <button className="absolute top-4 right-4 text-gray-400 hover:text-gray-600 transition-colors">
+        <button type="button" onClick={handleBackToLogin} className="absolute top-4 right-4 text-gray-400 hover:text-gray-600 transition-colors">
           <FaTimes className="text-lg" />
         </button>
 

@@ -1,0 +1,307 @@
+Multi-Role Stakeholder Management: Drivers, Depot Owners, Vehicle Owners & Retail Outlet Owners
+=============================================================================================
+
+A blueprint for robust onboarding, lifecycle management, and operations for four core stakeholder roles—with driver ID card printing.
+
+-------------------------------------------------------------------------------
+
+1. Role Definitions & Scope
+----------------------------
+
+Role                  | Description                                                                 | Primary Data Owner   | Key Outcomes
+Driver                | Person authorized to operate tankers/vehicles under the system           | Fleet/Operations      | Safe operations, accountability, ID card, trip history
+Depot Owner           | Entity that owns/operates depots (storage, loading points)                | Depot Management      | Depot registration, loading control, waybills
+Vehicle Owner         | Entity that owns tankers/vehicles used in haulage                         | Fleet/Tanker Fleet    | Fleet registration, vehicle-linked waybills, maintenance
+Retail Outlet Owner   | Filling station / retail outlet operator                                  | Station Management    | Station registration, delivery receipts, compliance
+
+-------------------------------------------------------------------------------
+
+2. High-Level Architecture
+--------------------------
+
++-----------------------------------------------------------------------------+
+|                     STAKEHOLDER MANAGEMENT SYSTEM                           |
++-----------------------------------------------------------------------------+
+|  Onboarding (KYC/Docs) -> Verification -> Approval -> Active -> Lifecycle   |
++--------------+--------------+--------------+-----------------------------+
+|   Drivers    | Depot Owners |Vehicle Owners| Retail Outlet Owners         |
+|   - ID card  | - Depot(s)   | - Vehicle(s) | - Outlet(s)                  |
+|   - License  | - Documents  | - Documents  | - Documents                  |
++--------------+--------------+--------------+-----------------------------+
+
+- Single source of truth: One "stakeholder" or "party" record per person/entity, with one or more roles attached.
+- Role-specific profiles: Each role has its own profile (driver profile, depot owner profile, etc.) linked to the base stakeholder.
+
+-------------------------------------------------------------------------------
+
+3. Data Model (Conceptual)
+--------------------------
+
+3.1 Base Stakeholder (Person or Organization)
+
+- Stakeholder ID (system)
+- Type: person | organization
+- For person: Full name, DOB, gender, nationality, ID type/number, photo, phone, email, address.
+- For organization: Legal name, registration number, tax ID, address, contact person(s), signatory.
+- Status: pending | verified | active | suspended | rejected | inactive
+- Created/updated timestamps, created_by, verification_notes
+
+3.2 Driver Profile (extends Stakeholder)
+
+- Stakeholder ID (FK)
+- Driver license number, license type, license expiry, issuing authority
+- Employer (optional: depot/vehicle owner or company)
+- Blood group, emergency contact
+- ID card template version (for print)
+- Approved vehicle types (e.g. tanker, truck)
+- Training/certifications (e.g. hazardous materials, defensive driving) with expiry
+- Status: pending_verification | approved | suspended | expired | blacklisted
+
+3.3 Depot Owner Profile
+
+- Stakeholder ID (FK)
+- Depot(s) (one-to-many): depot code, name, address, capacity, licenses, operational status
+- Business registration, operating license, expiry
+- Designated contacts (name, role, phone, email)
+- Bank/Payment details (if needed for settlements)
+
+3.4 Vehicle Owner Profile
+
+- Stakeholder ID (FK)
+- Vehicle(s) (one-to-many): plate, type, capacity, tanker details, insurance, fitness expiry
+- Fleet name (optional)
+- Insurance and compliance documents (per vehicle or fleet-level)
+- Designated drivers (link to driver stakeholder IDs)
+
+3.5 Retail Outlet Owner Profile
+
+- Stakeholder ID (FK)
+- Outlet(s) (one-to-many): name, address, license number, capacity, status
+- Business registration, retail license, expiry
+- Designated contacts
+- Delivery preferences (e.g. hours, documentation requirements)
+
+-------------------------------------------------------------------------------
+
+4. Onboarding Flows
+------------------
+
+4.1 Driver Onboarding
+
+1. Registration
+   - Create base stakeholder (person): name, ID, photo, phone, email, address.
+   - Create driver profile: license number, type, expiry, issuing authority, blood group, emergency contact.
+   - Upload: national ID, driver license (front/back), passport photo.
+   - Optional: employer selection (depot/vehicle owner), vehicle types, certifications.
+
+2. Validation (system + manual)
+   - Duplicate check (ID, license number).
+   - License expiry and format checks.
+   - Document verification (admin): approve or request re-upload.
+
+3. Approval
+   - Status: pending_verification -> approved (or rejected with reason).
+   - Optional: trigger ID card generation when status = approved.
+
+4. Post-approval
+   - Driver can log in (if they have portal access).
+   - ID card becomes available for print (see Section 7).
+   - Driver appears in dropdowns for waybills, trips, unlock requests, etc.
+
+4.2 Depot Owner Onboarding
+
+1. Registration
+   - Create base stakeholder (usually organization): legal name, registration, tax ID, address, signatory.
+   - Create depot owner profile.
+   - Add depot(s): name, address, capacity, licenses.
+   - Upload: certificate of incorporation, depot license(s), operating permit.
+   - Designated contacts (name, role, phone, email).
+
+2. Validation
+   - Duplicate entity check.
+   - Document and license expiry checks.
+   - Optional: site/verification visit.
+
+3. Approval
+   - Status: pending_verification -> verified / active (or rejected).
+   - Depots become available in Loading Control, Waybill, etc.
+
+4.3 Vehicle Owner Onboarding
+
+1. Registration
+   - Create base stakeholder (person or organization).
+   - Create vehicle owner profile.
+   - Add vehicle(s): plate, type, capacity, tanker info, insurance, fitness expiry.
+   - Upload: vehicle registration, insurance, fitness certificate.
+   - Link designated drivers (from approved drivers).
+
+2. Validation
+   - Plate uniqueness, document expiry, insurance validity.
+   - Driver links validated (driver must be approved).
+
+3. Approval
+   - Status -> active. Vehicles appear in Tanker Fleet, waybills, unlock requests.
+
+4.4 Retail Outlet Owner Onboarding
+
+1. Registration
+   - Create base stakeholder (person or organization).
+   - Create retail outlet profile.
+   - Add outlet(s): name, address, license, capacity.
+   - Upload: business registration, retail license.
+   - Designated contacts.
+
+2. Validation & Approval
+   - Same pattern: validate docs, check duplicates, approve -> active.
+   - Outlets available for deliveries, waybills (destination), reports.
+
+-------------------------------------------------------------------------------
+
+5. Lifecycle & Status Management
+--------------------------------
+
+5.1 Statuses (Unified)
+
+- pending – Just registered, not yet submitted for verification.
+- pending_verification – Submitted; awaiting admin/document check.
+- verified – Documents verified; not yet fully active (optional step).
+- active – Fully operational.
+- suspended – Temporarily barred (reason + expiry date if applicable).
+- rejected – Onboarding rejected (reason stored).
+- expired – License/certificate expired (driver/outlet/depot/vehicle).
+- inactive – Voluntarily or administratively deactivated.
+- blacklisted – Permanently barred (drivers; with reason and audit).
+
+5.2 Transitions & Rules
+
+- Only admin or designated verifiers can: pending_verification -> verified/active/rejected.
+- Suspension must require reason, optional end date, and audit log.
+- Expiry: system can auto-move to expired when license/fitness/insurance expires; notifications 30/7/1 day before.
+- Reactivation: from suspended/inactive/expired via re-verification (e.g. new documents) and approval.
+- Blacklist: only for drivers; irreversible without super-admin override and full audit.
+
+5.3 Notifications
+
+- Email/SMS on: submission, approval, rejection, suspension, approaching expiry, expiry, blacklist.
+- In-app notifications and (optional) audit log visibility for the stakeholder.
+
+-------------------------------------------------------------------------------
+
+6. Ongoing Management (Per Role)
+--------------------------------
+
+6.1 Drivers
+
+- Profile updates: contact, photo, emergency contact, certifications.
+- License renewal: upload new license, update expiry; re-approve if policy requires.
+- Assign to vehicle/employer: link to vehicle owner or depot.
+- Trip/waybill history: view only (or limited actions per policy).
+- Unlock requests: create/view linked to driver.
+- ID card: reprint when details or photo change; version/template tracked.
+- Blacklist/suspend: with reason and audit; remove from assignment dropdowns when suspended/blacklisted.
+
+6.2 Depot Owners
+
+- Depot CRUD: add/edit/disable depots; update licenses and capacity.
+- Document renewal: operating license, permits.
+- Contacts: update designated contacts.
+- Loading control: view/manage loading at their depots.
+- Waybills: filter by depot; reports.
+
+6.3 Vehicle Owners
+
+- Vehicle CRUD: add/edit/retire vehicles; update insurance, fitness.
+- Driver assignment: assign/unassign drivers to vehicles.
+- Document renewal: insurance, fitness, registration.
+- Waybills/trips: filter by vehicle/owner; reports.
+
+6.4 Retail Outlet Owners
+
+- Outlet CRUD: add/edit/disable outlets; update license.
+- Document renewal: retail license.
+- Contacts: update designated contacts.
+- Deliveries: view waybills/deliveries to their outlets; receipts.
+
+-------------------------------------------------------------------------------
+
+7. Driver ID Card: Robust Handling
+----------------------------------
+
+7.1 Purpose
+
+- Physical and (optional) digital proof of approved driver status.
+- Quick verification at depots, stations, and checkpoints.
+- Includes photo, name, ID, license info, validity, and optional QR/barcode.
+
+7.2 Data on Card
+
+- Photo (current)
+- Full name
+- Stakeholder/Driver ID (system number)
+- License number and expiry
+- Blood group
+- Employer (optional)
+- Valid from / Valid until (e.g. same as license or annual renewal)
+- QR code or barcode: encoding driver ID + short hash for verification (backend can validate)
+
+7.3 Print Flow
+
+1. Eligibility: Driver status = approved and license not expired.
+2. Template: Single canonical template (e.g. HTML/CSS or PDF template) with placeholders; version stored on driver profile.
+3. Generate: On "Print ID card":
+   - Fill template with current driver + stakeholder data.
+   - Generate PDF (server-side or client-side with same data).
+   - Optional: generate high-res image for plastic card printer.
+4. Audit: Log each print (who, when, driver ID) for compliance.
+5. Re-print: Allowed for active drivers; after photo or critical data change, optionally bump "card version" and recommend re-print.
+
+7.4 Technical Options
+
+- Backend: Generate PDF with (e.g. Node + PDF lib, or server-side HTML->PDF). Return PDF for download or print.
+- Frontend: Use same data to render printable HTML (window.print()) or use a library (e.g. jsPDF, react-to-print) for consistency.
+- Plastic cards: Export same layout as high-DPI image/PDF for third-party card printers; or integrate with card-printing API if available.
+
+7.5 Security
+
+- QR/barcode should resolve to a verification endpoint (e.g. /api/drivers/verify/:id?token=...) that returns only: valid yes/no, name, expiry, photo (optional). No sensitive data.
+- Card should state "Valid only with matching photo and current system status."
+
+-------------------------------------------------------------------------------
+
+8. Permissions & Access Control
+------------------------------
+
+- Admin: Full access to onboarding, verification, approval, suspension, blacklist, and all roles.
+- Depot manager: Manage depot owners and their depots; view drivers/vehicles linked to his depots.
+- Station manager: Manage retail outlet owners and their outlets; view drivers delivering to outlets.
+- Fleet/operations: Manage vehicle owners and drivers; trigger ID card print.
+- Stakeholders (self-service): Limited to own profile, document upload, view status and (where applicable) waybills/trips. No approval actions.
+
+Use role-based access control (RBAC) with clear permission matrix (e.g. stakeholder.driver.approve, stakeholder.depot.view, driver.id_card.print).
+
+-------------------------------------------------------------------------------
+
+9. Implementation Checklist
+---------------------------
+
+[ ] Data model: Base stakeholder + role-specific profiles (driver, depot owner, vehicle owner, retail outlet owner).
+[ ] Onboarding APIs: Create/update stakeholder + profile; document upload; submit for verification.
+[ ] Verification workflow: Queue, assign to verifier, approve/reject with reason.
+[ ] Status engine: Transitions, expiry cron, notifications.
+[ ] Driver ID card: Template, PDF/image generation, print endpoint, audit log, optional QR verification.
+[ ] Role-based UI: Registration forms per role, dashboards, list/detail views, document renewal reminders.
+[ ] Reporting: Counts by role/status; expiry reports; audit log export.
+[ ] Notifications: Email/SMS and in-app for key events and expiries.
+
+-------------------------------------------------------------------------------
+
+10. Summary
+----------
+
+- One base stakeholder, multiple role-specific profiles (driver, depot owner, vehicle owner, retail outlet owner).
+- Strict onboarding: document upload -> validation -> verification -> approval -> active.
+- Unified status lifecycle with clear transitions, expiry handling, and optional blacklist (drivers).
+- Ongoing management per role: profile/documents, linked entities (depots, vehicles, outlets), renewals, and assignments.
+- Driver ID card: standardized template, print (PDF/browser/plastic), audit trail, optional QR verification.
+
+This gives a robust foundation for managing all four stakeholder types from onboarding through daily operations, with special attention to driver identity and ID card printing.

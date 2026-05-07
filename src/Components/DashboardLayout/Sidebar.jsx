@@ -1,27 +1,11 @@
 import React, { useEffect, useState } from 'react'
-import { 
-  FaHome, 
-  FaCog, 
-  FaShippingFast, 
-  FaUnlock, 
-  FaLock,
-  FaMapMarkerAlt, 
-  FaExclamationTriangle, 
-  FaFileAlt,
-  FaUserShield,
-  FaMoon,
-  FaSun,
-  FaBars,
-  FaTimes,
-  FaSignOutAlt,
-  FaClipboardCheck,
-} from 'react-icons/fa'
+import { FaHome, FaMoon, FaSun, FaBars, FaTimes, FaSignOutAlt, FaWarehouse, FaTruck, FaClipboardList } from 'react-icons/fa'
 import coatOfArm from '../../assets/coatofarm.png'
 
 function Sidebar({ activeMenuItem, onMenuItemClick, isMobile = false, isOpen = false, onToggle }) {
   const [isDarkMode, setIsDarkMode] = useState(false)
   const [isCollapsed, setIsCollapsed] = useState(false)
-  const [userInfo, setUserInfo] = useState({ name: '', role: '' })
+  const [userInfo, setUserInfo] = useState({ name: '', role: '', email: '' })
 
   // Handle collapse toggle - on mobile, use the onToggle prop instead
   const handleToggle = () => {
@@ -39,8 +23,10 @@ function Sidebar({ activeMenuItem, onMenuItemClick, isMobile = false, isOpen = f
   useEffect(() => {
     const cachedRole = typeof window !== 'undefined' ? localStorage.getItem('user_role') : ''
     const initialName = typeof window !== 'undefined' ? localStorage.getItem('user_name') : ''
+    const cachedEmail = typeof window !== 'undefined' ? localStorage.getItem('user_email') : ''
     if (cachedRole) setUserInfo(prev => ({ ...prev, role: cachedRole }))
     if (initialName) setUserInfo(prev => ({ ...prev, name: initialName }))
+    if (cachedEmail) setUserInfo(prev => ({ ...prev, email: cachedEmail }))
 
     // Try to refresh from API for accuracy
     const token = typeof window !== 'undefined' ? localStorage.getItem('auth_token') : null
@@ -62,48 +48,26 @@ function Sidebar({ activeMenuItem, onMenuItemClick, isMobile = false, isOpen = f
         const json = await res.json()
         const role = json?.role || json?.user?.role || ''
         const name = json?.name || json?.user?.name || ''
+        const email = json?.email || json?.user?.email || ''
         if (role) {
-          setUserInfo({ name: name || userInfo.name, role })
+          setUserInfo({ name: name || userInfo.name, role, email: email || userInfo.email })
           try {
             localStorage.setItem('user_role', role)
             if (name) localStorage.setItem('user_name', name)
+            if (email) localStorage.setItem('user_email', email)
           } catch (_) {}
         }
       } catch (_) {}
     })()
   }, [])
 
-  const controlCenterItems = [
+  const menuItems = [
     { id: 'dashboard', label: 'Dashboard', icon: FaHome },
-    { id: 'quality-assurance', label: 'Quality Assurance', icon: FaClipboardCheck },
-    { id: 'national-waybill', label: 'Waybill', icon: FaClipboardCheck },
-    { id: 'loading-control', label: 'Loading Control', icon: FaShippingFast },
-    { id: 'live-tracking', label: 'Live Tracking', icon: FaMapMarkerAlt },
-    { id: 'unlock-requests', label: 'Unlock Requests', icon: FaUnlock, badge: 'red' },
-    { id: 'alert-center', label: 'Alert Center', icon: FaExclamationTriangle, badge: 'red' },
-    { id: 'events-and-audit-logs', label: 'Audit Logs', icon: FaFileAlt },
-    { id: 'reports', label: 'Reports', icon: FaFileAlt },
+    { id: 'depot-owners', label: 'Depot Owners', icon: FaWarehouse },
+    { id: 'depots', label: 'All Depots', icon: FaWarehouse },
+    { id: 'loading-control', label: 'Loading Control', icon: FaTruck },
+    { id: 'waybills', label: 'Waybills', icon: FaClipboardList },
   ]
-
-  const systemManagementItems = [
-    { id: 'depot-management', label: 'Depot', icon: FaHome },
-    { id: 'station-management', label: 'Station', icon: FaMapMarkerAlt },
-    { id: 'device-manager', label: 'Tanker Fleet', icon: FaCog, badge: 'green' },
-    { id: 'device-management', label: 'Device Mgt', icon: FaLock },
-  ]
-
-  const isAdmin = (userInfo.role || '').toLowerCase() === 'admin'
-  let menuSections = [
-    { heading: 'Control Center', items: controlCenterItems },
-    { heading: 'System Management', items: [...systemManagementItems, ...(isAdmin ? [{ id: 'user-management', label: 'Stakeholder', icon: FaUserShield }] : [])] }
-  ]
-
-  // Map backend role identifiers to human-friendly display names
-  const getDisplayRole = (role) => {
-    const r = (role || '').toLowerCase()
-    if (r === 'partner_fleet') return 'Station Manager'
-    return role
-  }
 
   return (
     <div className={`${shouldShowCollapsed ? 'w-16' : 'w-64'} h-full bg-white shadow-lg flex flex-col transition-all duration-300 ease-in-out overflow-hidden`}>
@@ -144,7 +108,7 @@ function Sidebar({ activeMenuItem, onMenuItemClick, isMobile = false, isOpen = f
           {!shouldShowCollapsed && (
             <div className="transition-opacity duration-300">
               <h1 className="font-semibold text-gray-800 text-sm">PQAQC PRIMIS</h1>
-              <p className="text-xs text-gray-500">Control Center</p>
+              <p className="text-xs text-gray-500">Depot Owners Portal</p>
             </div>
           )}
         </div>
@@ -174,65 +138,37 @@ function Sidebar({ activeMenuItem, onMenuItemClick, isMobile = false, isOpen = f
       {/* Navigation Menu - Scrollable */}
       <nav className={`flex-1 ${shouldShowCollapsed ? 'p-2' : 'p-4'} transition-all duration-300 overflow-y-auto scrollbar-thin scrollbar-thumb-gray-300 scrollbar-track-gray-100`}>
         <div className="space-y-4">
-          {menuSections.map((section, sectionIndex) => (
-            <div key={section.heading}>
-              {/* Section Heading */}
-              {!shouldShowCollapsed && (
-                <h3 className="text-xs font-semibold text-gray-400 uppercase tracking-wider mb-2 px-3">
-                  {section.heading}
-                </h3>
-              )}
+          <ul className="space-y-1">
+            {menuItems.map((item) => {
+              const IconComponent = item.icon
+              const isActive = activeMenuItem === item.id
               
-              {/* Section Items */}
-              <ul className="space-y-1">
-                {section.items.map((item) => {
-                  const IconComponent = item.icon
-                  const isActive = activeMenuItem === item.id
-                  
-                  return (
-                    <li key={item.id}>
-                      <button
-                        onClick={() => onMenuItemClick && onMenuItemClick(item.id)}
-                        className={`w-full flex items-center ${shouldShowCollapsed ? 'justify-center px-2 py-3' : 'gap-3 px-3 py-2.5'} rounded-lg text-sm font-medium transition-all duration-200 relative group ${
-                          isActive 
-                            ? 'bg-green-500 text-white shadow-md' 
-                            : 'text-gray-700 hover:bg-gray-100 hover:text-gray-900'
-                        }`}
-                        title={shouldShowCollapsed ? item.label : ''}
-                      >
-                        <IconComponent className={`text-base ${isActive ? 'text-white' : 'text-gray-600 group-hover:text-gray-900'} transition-colors duration-200`} />
-                        {!shouldShowCollapsed && (
-                          <>
-                            <span className="flex-1 text-left truncate">{item.label}</span>
-                            
-                            {/* Notification Badges */}
-                            {item.badge === 'red' && (
-                              <span className="w-2 h-2 bg-red-500 rounded-full flex-shrink-0"></span>
-                            )}
-                            {item.badge === 'green' && (
-                              <span className="w-2 h-2 bg-green-500 rounded-full flex-shrink-0"></span>
-                            )}
-                          </>
-                        )}
-                        
-                        {/* Collapsed state badges */}
-                        {shouldShowCollapsed && item.badge && (
-                          <span className={`absolute -top-1 -right-1 w-3 h-3 ${item.badge === 'red' ? 'bg-red-500' : 'bg-green-500'} rounded-full border-2 border-white`}></span>
-                        )}
-                        
-                        {/* Tooltip for collapsed state */}
-                        {shouldShowCollapsed && (
-                          <div className="absolute left-full ml-2 px-2 py-1 bg-gray-900 text-white text-xs rounded opacity-0 group-hover:opacity-100 transition-opacity duration-200 pointer-events-none whitespace-nowrap z-50">
-                            {item.label}
-                          </div>
-                        )}
-                      </button>
-                    </li>
-                  )
-                })}
-              </ul>
-            </div>
-          ))}
+              return (
+                <li key={item.id}>
+                  <button
+                    onClick={() => onMenuItemClick && onMenuItemClick(item.id)}
+                    className={`w-full flex items-center ${shouldShowCollapsed ? 'justify-center px-2 py-3' : 'gap-3 px-3 py-2.5'} rounded-lg text-sm font-medium transition-all duration-200 relative group ${
+                      isActive 
+                        ? 'bg-green-300 text-green-800 shadow-md' 
+                        : 'text-gray-700 hover:bg-gray-100 hover:text-gray-900'
+                    }`}
+                    title={shouldShowCollapsed ? item.label : ''}
+                  >
+                    <IconComponent className={`text-base ${isActive ? 'text-green-800' : 'text-gray-600 group-hover:text-gray-900'} transition-colors duration-200`} />
+                    {!shouldShowCollapsed && (
+                      <span className="flex-1 text-left truncate">{item.label}</span>
+                    )}
+                    {/* Tooltip for collapsed state */}
+                    {shouldShowCollapsed && (
+                      <div className="absolute left-full ml-2 px-2 py-1 bg-gray-900 text-white text-xs rounded opacity-0 group-hover:opacity-100 transition-opacity duration-200 pointer-events-none whitespace-nowrap z-50">
+                        {item.label}
+                      </div>
+                    )}
+                  </button>
+                </li>
+              )
+            })}
+          </ul>
         </div>
       </nav>
 
@@ -268,6 +204,7 @@ function Sidebar({ activeMenuItem, onMenuItemClick, isMobile = false, isOpen = f
                 localStorage.removeItem('auth_token')
                 localStorage.removeItem('user_role')
                 localStorage.removeItem('user_name')
+                localStorage.removeItem('user_email')
               } catch (_) {}
               window.location.assign('/')
             }}
